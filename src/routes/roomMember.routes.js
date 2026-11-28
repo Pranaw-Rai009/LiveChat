@@ -1,5 +1,5 @@
 import {Router} from 'express'
-import {deleteRoomMemberController, listAllMemberOfARoomController, addUserToARoomController, joinRoomController, fetchMyRoomsController, leaveRoomController} from "../controllers/roomMember.controller.js"
+import {deleteRoomMemberController, listAllMemberOfARoomController, addUserToARoomController, joinRoomController, fetchMyRoomsController, leaveRoomController, rejoinRoomController} from "../controllers/roomMember.controller.js"
 import { authAccess } from '../middlewares/authAccess.middleware.js'
 
 const router = Router()
@@ -11,6 +11,7 @@ router.post("/join/:roomId", authAccess, joinRoomController)
 
 router.delete("/delete/:roomId/member/:userId", authAccess, deleteRoomMemberController)
 router.post("/leave/:roomId", authAccess, leaveRoomController)
+router.patch("/rejoin/:roomId", authAccess, rejoinRoomController)
 
 
 export default router

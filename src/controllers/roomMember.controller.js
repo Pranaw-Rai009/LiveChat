@@ -7,6 +7,7 @@ import { AddToRoom } from "../services/roomMemberServices/addToARoom.js";
 import { JoinRoom } from "../services/roomMemberServices/joinARoom.js";
 import { FetchJoinedRooms } from "../services/roomMemberServices/fetchJoinedRooms.js";
 import { LeaveRoom } from "../services/roomMemberServices/leaveRoom.js";
+import { RejoinRoom } from "../services/roomMemberServices/rejoinRoom.js";
 
 const roomMemberDelete = new DeleteRoomMember(prisma)
 export const deleteRoomMemberController = asyncHandler(async (req, res) => {
@@ -78,4 +79,13 @@ export const leaveRoomController = asyncHandler(async (req, res) => {
     if (!roomId) throw new ApiError(400, "Room Id is missing!")
     await leaveRoom.execute(userId, roomId)
     res.status(200).json({ message: "Room Left" })
+})
+
+const rejoinRoom = new RejoinRoom(prisma)
+export const rejoinRoomController = asyncHandler(async(req, res) => {
+const roomId = parseInt(req.params.roomId)
+if(Number.isNaN(roomId)) throw new ApiError(400, "Please enter room Id correctly!")
+const userId = req.user.id
+const rejoinedRoom = await rejoinRoom.execute(roomId, userId)
+res.status(200).json({message: "Rejoined the room!", rejoinedRoom})
 })
