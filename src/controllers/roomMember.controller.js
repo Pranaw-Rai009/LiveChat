@@ -8,6 +8,7 @@ import { JoinRoom } from "../services/roomMemberServices/joinARoom.js";
 import { FetchJoinedRooms } from "../services/roomMemberServices/fetchJoinedRooms.js";
 import { LeaveRoom } from "../services/roomMemberServices/leaveRoom.js";
 import { RejoinRoom } from "../services/roomMemberServices/rejoinRoom.js";
+import { FetchPastJoinedRooms } from "../services/roomMemberServices/fetchPastJoinedRoom.js";
 
 const roomMemberDelete = new DeleteRoomMember(prisma)
 export const deleteRoomMemberController = asyncHandler(async (req, res) => {
@@ -79,6 +80,13 @@ export const leaveRoomController = asyncHandler(async (req, res) => {
     if (!roomId) throw new ApiError(400, "Room Id is missing!")
     await leaveRoom.execute(userId, roomId)
     res.status(200).json({ message: "Room Left" })
+})
+
+const fetchPastJoinedRooms = new FetchPastJoinedRooms(prisma)
+export const fetchPastJoinedRoomController = asyncHandler(async(req, res) => {
+    const userId = req.user.id
+    const pastJoinedRooms = await fetchPastJoinedRooms(userId)
+    res.status(200).json({message: "Past joined Rooms", pastJoinedRooms})
 })
 
 const rejoinRoom = new RejoinRoom(prisma)
