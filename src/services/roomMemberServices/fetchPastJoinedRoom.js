@@ -13,7 +13,8 @@ export class FetchPastJoinedRooms {
                 room: true,
                 id: true,
                 userId: true,
-                roomId: true
+                roomId: true,
+                leftAt: true
             }
         })
         return rooms

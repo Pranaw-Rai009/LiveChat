@@ -85,7 +85,7 @@ export const leaveRoomController = asyncHandler(async (req, res) => {
 const fetchPastJoinedRooms = new FetchPastJoinedRooms(prisma)
 export const fetchPastJoinedRoomController = asyncHandler(async(req, res) => {
     const userId = req.user.id
-    const pastJoinedRooms = await fetchPastJoinedRooms(userId)
+    const pastJoinedRooms = await fetchPastJoinedRooms.execute(userId)
     res.status(200).json({message: "Past joined Rooms", pastJoinedRooms})
 })
 
