@@ -3,6 +3,7 @@ import {RoomMembership} from "../../services/accessServices/roomMembership.js"
 // import ApiError from "../../utils/apiError.util.js"
 import { LeaveRoom } from "../../services/roomMemberServices/leaveRoom.js"
 import { RoomExist } from "../../services/roomServices/roomExist.js"
+import { getIO } from "../io.js"
 
 const roomExistCheck = new RoomExist(prisma)
 const leaveRoom = new LeaveRoom(prisma)
@@ -12,7 +13,7 @@ export const registerLeaveHandlers =  (io, socket) =>  {
             const roomId = payload.roomId
             const roomCheck = await roomExistCheck.execute(roomId)
             await leaveRoom.execute(socket.user.id, roomId)
-           socket.leave(`room:${roomId}`)
+           io.in(`user:${socket.user.id}`).sockets.leave(`room:${roomId}`)
            ack?.({
             success: true
            })
