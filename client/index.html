@@ -1,392 +1,475 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Group chat</title>
+<title>LiveChat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f4f5f7; --panel:#fff; --text:#16181d; --muted:#6b7280; --line:#e2e5ea; --accent:#0f766e; --mine:#d7f0ec; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12151a; --panel:#1a1e25; --text:#e8eaee; --muted:#8b93a1; --line:#2a303a; --accent:#2dd4bf; --mine:#16403b; }
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
-  input, button { font: inherit; color: inherit; }
-  input { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
-  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
-  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .hidden { display: none !important; }
-  .err { color: #dc2626; min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
+:root{--ink:#1a1f2e;--ink2:#252b3d;--ink3:#323a52;--paper:#eef0f7;--card:#fff;--tx:#1b2033;--mu:#7a8296;--mu2:#a7aec2;--ac:#4b5bdc;--ac2:#6a78f0;--ok:#1f9d74;--bad:#d9455f;--line:#dde1ee;--r:14px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--tx);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.hidden{display:none!important}
+.grow{flex:1;min-width:0}
+small{color:var(--mu);font-size:12.5px}
+.btn{background:var(--ac);color:#fff;padding:9px 16px;border-radius:10px;font-weight:700;transition:transform .12s,background .15s}
+.btn:hover{background:var(--ac2)}
+.btn:active{transform:scale(.96)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:8px}
+.btn.ghost{background:transparent;color:var(--ac);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover{background:#e7e9f8}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;pointer-events:none}
+input[type=text],input[type=email],input[type=password],input[type=number]{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+input:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px #4b5bdc22}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--ac);color:#fff;font-weight:700}
+.av.s{width:30px;height:30px;font-size:13px}
+.av.l{width:72px;height:72px;font-size:28px}
 
-  #auth { height: 100%; display: grid; place-items: center; padding: 16px; }
-  #auth form { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: 100%; max-width: 340px; display: grid; gap: 10px; }
-  #auth h1 { margin: 0 0 4px; font-size: 20px; }
+/* auth */
+#auth{height:100%;display:grid;place-items:center;background:var(--ink);padding:16px}
+#auth form{background:var(--card);width:100%;max-width:370px;padding:30px;border-radius:20px;display:grid;gap:12px;animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+#auth h1{font-size:26px;letter-spacing:-.02em}
+#auth p{color:var(--mu);margin-top:-6px}
+.err{color:var(--bad);font-size:13.5px;min-height:18px}
+.err.shake{animation:shake .35s}
 
-  #app { height: 100%; display: grid; grid-template-columns: 280px 1fr; }
-  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-  aside header { padding: 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  #status { color: var(--muted); font-size: 13px; }
-  .side-scroll { overflow-y: auto; flex: 1; padding: 8px; }
-  .side-scroll h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 12px 6px 6px; }
-  .room { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; color: var(--text); padding: 8px; border-radius: 6px; }
-  .room:hover { background: var(--bg); }
-  .room.active { background: var(--mine); }
-  .room .join { color: var(--accent); font-size: 13px; }
-  #newRoom { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+/* layout */
+#app{height:100%;grid-template-columns:330px 1fr;display:none}
+#app.on{display:grid}
+aside{background:var(--ink);color:#e8ebf7;display:flex;flex-direction:column;min-height:0}
+.me{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.me b{display:block;line-height:1.2}
+.me small{color:var(--mu2)}
+.iconbtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#cbd0e6;font-size:17px;transition:background .15s,transform .12s}
+.iconbtn:hover{background:var(--ink3)}
+.iconbtn:active{transform:scale(.9)}
+.tabs{display:flex;gap:4px;margin:0 12px;padding:4px;background:var(--ink2);border-radius:12px;position:relative}
+.tabs button{flex:1;padding:7px 0;border-radius:9px;color:var(--mu2);font-weight:500;position:relative;z-index:1;transition:color .2s}
+.tabs button.on{color:#fff}
+.tabs i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px)/3);background:var(--ink3);border-radius:9px;transition:transform .28s cubic-bezier(.3,.9,.3,1)}
+#list{flex:1;overflow:auto;padding:10px 8px;min-height:0}
+.room{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;cursor:pointer;animation:slide .35s both;animation-delay:calc(var(--i)*35ms);transition:background .15s}
+.room:hover{background:var(--ink2)}
+.room.on{background:var(--ink3)}
+.room b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room small{color:var(--mu2)}
+.empty{color:var(--mu2);text-align:center;padding:30px 16px;font-size:14px}
+#newRoom{display:flex;gap:8px;padding:12px;border-top:1px solid var(--ink3)}
+#newRoom input{background:var(--ink2);border-color:var(--ink3);color:#fff}
+main{display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+#head{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+#head h2{font-size:17px}
+#back{display:none}
+#msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:8px;min-height:0}
+#older{align-self:center;margin-bottom:6px}
+.ph{margin:auto;text-align:center;color:var(--mu)}
+.ph div{font-size:42px;animation:float 3s ease-in-out infinite}
+.msg{display:flex;gap:8px;max-width:min(560px,86%);align-items:flex-end}
+.msg.live{animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+.msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.bub{background:var(--card);padding:8px 13px;border-radius:16px 16px 16px 4px;box-shadow:0 1px 2px #1a1f2e14;word-break:break-word;white-space:pre-wrap}
+.msg.mine .bub{background:var(--ac);color:#fff;border-radius:16px 16px 4px 16px}
+.bub small{display:block;margin-top:2px;font-size:11px;opacity:.65;color:inherit}
+.bub .who{font-weight:700;font-size:12.5px;color:var(--ac);margin-bottom:1px}
+#composer{display:flex;gap:10px;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mu2);transition:background .3s;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 4px #1f9d7430}
 
-  main { display: flex; flex-direction: column; min-height: 0; }
-  #roomHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); font-weight: 600; }
-  #messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
-  #older { align-self: center; }
-  .empty { margin: auto; color: var(--muted); }
-  .msg { max-width: min(70ch, 80%); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; overflow-wrap: anywhere; }
-  .msg.mine { align-self: flex-end; background: var(--mine); }
-  .msg .meta { font-size: 12px; color: var(--muted); }
-  #composer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+/* drawer + modal */
+#drawer{position:absolute;top:0;right:0;bottom:0;width:340px;max-width:100%;background:var(--card);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .3s cubic-bezier(.3,.9,.3,1);overflow:auto;padding:18px;z-index:5;box-shadow:-10px 0 30px #1a1f2e18}
+#drawer.open{transform:none}
+#drawer h3,.modal h3{margin-bottom:10px}
+.mem{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);animation:slide .3s both;animation-delay:calc(var(--i)*30ms)}
+.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:#e7e9f8;color:var(--ac)}
+.tag.adm{background:#fde8c8;color:#9a5b00}
+.row{display:flex;gap:8px;margin:10px 0}
+.sec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+#modal{position:fixed;inset:0;background:#10142080;display:none;place-items:center;z-index:20;padding:16px;animation:fade .2s}
+#modal.show{display:grid}
+.modal{background:var(--card);border-radius:18px;padding:24px;width:100%;max-width:400px;max-height:92vh;overflow:auto;animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+.modal form{display:grid;gap:8px}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:50;justify-items:center}
+.toast{background:var(--ink);color:#fff;padding:9px 16px;border-radius:10px;animation:pop .25s,fade .3s 2.8s reverse forwards;box-shadow:0 6px 20px #0004}
+.toast.bad{background:var(--bad)}
 
-  @media (max-width: 640px) {
-    #app { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; }
-    aside { border-right: 0; border-bottom: 1px solid var(--line); }
-  }
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes slide{from{opacity:0;transform:translateX(-12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@media(max-width:760px){
+ #app{grid-template-columns:1fr}
+ main{display:none}
+ #app.inroom main{display:flex}
+ #app.inroom aside{display:none}
+ #back{display:grid}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 
-<section id="auth" class="hidden">
+<section id="auth">
   <form id="authForm">
-    <h1 id="authTitle">Log in</h1>
-    <input id="userName" placeholder="Username" autocomplete="username" class="hidden">
-    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
-    <input id="password" type="password" placeholder="Password (12+ characters)" autocomplete="current-password" required>
-    <button type="submit" id="authSubmit">Log in</button>
-    <button type="button" class="ghost" id="authToggle">Create an account</button>
-    <p class="err" id="authErr"></p>
+    <h1 id="authTitle">Welcome back</h1>
+    <p id="authSub">Log in to join the conversation.</p>
+    <input type="text" id="userName" placeholder="Username" class="hidden" autocomplete="username">
+    <input type="email" id="email" placeholder="Email" required autocomplete="email">
+    <input type="password" id="password" placeholder="Password (12+ characters)" required autocomplete="current-password">
+    <div class="err" id="authErr"></div>
+    <button class="btn" id="authSubmit">Log in</button>
+    <button type="button" class="btn ghost" id="authToggle">Create an account</button>
   </form>
 </section>
 
-<section id="app" class="hidden">
+<section id="app">
   <aside>
-    <header>
-      <span id="status">connecting…</span>
-      <button class="ghost" id="logout">Log out</button>
-    </header>
-    <div class="side-scroll">
-      <h2>Your rooms</h2>
-      <div id="myRooms"></div>
-      <h2>Past rooms</h2>
-      <div id="pastRooms"></div>
-      <h2>Other rooms</h2>
-      <div id="otherRooms"></div>
+    <div class="me">
+      <div id="meAv"></div>
+      <div class="grow"><b id="meName"></b><small><span class="dot" id="dot" style="display:inline-block;margin-right:6px"></span><span id="status">offline</span></small></div>
+      <button class="iconbtn" id="settingsBtn" title="Account settings" aria-label="Account settings">⚙</button>
     </div>
+    <div class="tabs" id="tabs">
+      <i id="pill"></i>
+      <button data-tab="mine" class="on">My rooms</button>
+      <button data-tab="all">Discover</button>
+      <button data-tab="past">Left</button>
+    </div>
+    <div id="list"></div>
     <form id="newRoom">
-      <input id="newRoomName" placeholder="New room name" required>
-      <button type="submit">Create</button>
+      <input type="text" id="newRoomName" placeholder="New room name" required>
+      <button class="btn">Create</button>
     </form>
   </aside>
+
   <main>
-    <div id="roomHead"><span id="roomTitle">Pick a room</span><button class="ghost hidden" id="leaveBtn">Leave room</button></div>
-    <div id="messages"><p class="empty">Select a room to start chatting.</p></div>
+    <div id="head" class="hidden">
+      <button class="iconbtn" id="back" style="color:var(--tx)" aria-label="Back">←</button>
+      <h2 class="grow" id="roomTitle"></h2>
+      <button class="btn ghost sm" id="infoBtn">Members</button>
+      <button class="btn ghost sm" id="leaveBtn">Leave</button>
+    </div>
+    <div id="msgs"><div class="ph"><div>💬</div><p>Pick a room, or create one to start talking.</p></div></div>
     <form id="composer" class="hidden">
-      <input id="msgInput" placeholder="Type a message" autocomplete="off" required>
-      <button type="submit">Send</button>
+      <input type="text" id="msgInput" placeholder="Write a message" autocomplete="off" maxlength="2000">
+      <button class="btn">Send</button>
     </form>
+    <div id="drawer"></div>
   </main>
 </section>
 
+<div id="modal"><div class="modal" id="modalBox"></div></div>
+<div id="toasts"></div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const API = "/api"
-const $ = (id) => document.getElementById(id)
+const API = "/api", $ = (id) => document.getElementById(id)
+let tok = null, me = null, sock = null, cur = null, cursor = null, more = false, loading = false, tab = "mine", busyRefresh = null
+let D = { mine: [], past: [], all: [] }
+const names = new Map(), seen = new Set()
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
+const av = (n, p, c = "") => p ? `<img class="av ${c}" src="${esc(p)}" alt="">` : `<div class="av ${c}">${esc((n || "?")[0].toUpperCase())}</div>`
+const time = (d) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
-let accessToken = null, myId = null, socket = null
-let currentRoom = null, cursor = null, hasMore = false
-let seen = new Set(), reconnecting = false
-
-// If your authAccess middleware reads the token differently, change it here.
-const authHeader = () => ({ Authorization: `Bearer ${accessToken}` })
-
-/* ---------- api helpers ---------- */
-async function api(path, { method = "GET", body, auth = true } = {}, retry = true) {
-  const res = await fetch(API + path, {
-    method,
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...(auth && accessToken ? authHeader() : {}) },
-    body: body ? JSON.stringify(body) : undefined
-  })
-  if (res.status === 401 && auth && retry && await refresh()) return api(path, { method, body, auth }, false)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`)
-  return data
+function toast(t, bad) {
+  const e = document.createElement("div")
+  e.className = "toast" + (bad ? " bad" : ""); e.textContent = t
+  $("toasts").append(e); setTimeout(() => e.remove(), 3200)
 }
 
-async function refresh() {
-  try {
-    const res = await fetch(API + "/session/refreshAccToken", { method: "POST", credentials: "include" })
-    if (!res.ok) return false
-    setToken((await res.json()).AccessToken)
-    return true
-  } catch { return false }
+/* ---------- api ---------- */
+async function api(path, { method = "GET", body, form, auth = true } = {}, retry = true) {
+  const headers = {}
+  if (body) headers["Content-Type"] = "application/json"
+  if (auth && tok) headers.Authorization = "Bearer " + tok
+  const res = await fetch(API + path, { method, credentials: "include", headers, body: form || (body ? JSON.stringify(body) : undefined) })
+  if (res.status === 401 && auth && retry && await refresh()) return api(path, { method, body, form, auth }, false)
+  const d = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(d.message || `Request failed (${res.status})`)
+  return d
 }
-
+function refresh() {
+  busyRefresh ??= fetch(API + "/session/refreshAccToken", { method: "POST", credentials: "include" })
+    .then(async (r) => { if (!r.ok) return false; setToken((await r.json()).AccessToken); return true })
+    .catch(() => false).finally(() => (busyRefresh = null))
+  return busyRefresh
+}
 function setToken(t) {
-  accessToken = t
-  myId = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).id
-  if (socket) socket.auth.token = t
+  tok = t
+  const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")))
+  me = { ...(me || {}), id: p.id, userName: p.userName }
+  names.set(p.id, p.userName)
+  if (sock) sock.auth.token = t
 }
 
-/* ---------- auth screen ---------- */
+/* ---------- auth ---------- */
 let registering = false
-function setMode(reg) {
-  registering = reg
-  $("authTitle").textContent = reg ? "Create account" : "Log in"
-  $("authSubmit").textContent = reg ? "Create account" : "Log in"
-  $("authToggle").textContent = reg ? "I already have an account" : "Create an account"
-  $("userName").classList.toggle("hidden", !reg)
-  $("userName").required = reg
+function setMode(r) {
+  registering = r
+  $("authTitle").textContent = r ? "Create your account" : "Welcome back"
+  $("authSub").textContent = r ? "Pick a username and a password of 12+ characters." : "Log in to join the conversation."
+  $("authSubmit").textContent = r ? "Create account" : "Log in"
+  $("authToggle").textContent = r ? "I already have an account" : "Create an account"
+  $("userName").classList.toggle("hidden", !r); $("userName").required = r
   $("authErr").textContent = ""
 }
 $("authToggle").onclick = () => setMode(!registering)
-
 $("authForm").onsubmit = async (e) => {
   e.preventDefault()
-  $("authErr").textContent = ""
+  const err = $("authErr"); err.textContent = ""; err.classList.remove("shake")
   const email = $("email").value.trim(), password = $("password").value
+  $("authSubmit").disabled = true
   try {
     if (registering) await api("/user/register", { method: "POST", auth: false, body: { userName: $("userName").value.trim(), email, password } })
-    const data = await api("/session/login", { method: "POST", auth: false, body: { email, password } })
-    setToken(data.AccessToken)
-    $("password").value = ""
+    const d = await api("/session/login", { method: "POST", auth: false, body: { email, password } })
+    setToken(d.AccessToken); $("password").value = ""
     startApp()
-  } catch (err) { $("authErr").textContent = err.message }
+  } catch (x) { err.textContent = x.message; void err.offsetWidth; err.classList.add("shake") }
+  $("authSubmit").disabled = false
 }
-
 function showAuth() {
-  if (socket) socket.disconnect()
-  accessToken = null
-  closeRoomView()
-  $("app").classList.add("hidden")
-  $("auth").classList.remove("hidden")
-  setMode(false)
+  sock?.disconnect(); sock = null; tok = null; me = null
+  closeRoom(); $("app").classList.remove("on"); $("auth").classList.remove("hidden"); setMode(false)
+}
+function startApp() {
+  $("auth").classList.add("hidden"); $("app").classList.add("on")
+  drawMe(); connectSocket(); loadRooms()
+}
+function drawMe() {
+  $("meAv").innerHTML = av(me.userName, me.pic, "s"); $("meName").textContent = me.userName
 }
 
 /* ---------- socket ---------- */
-function setStatus(t) { $("status").textContent = t }
-
 function connectSocket() {
-  if (socket) socket.disconnect()
-  socket = io({ auth: { token: accessToken } })
-  socket.on("connect", () => {
-    setStatus("online")
-    if (currentRoom) joinSocketRoom(currentRoom.id)   // new socket = no rooms, so re-join
+  sock?.disconnect()
+  sock = io({ auth: { token: tok } })
+  const on = (v, t) => { $("dot").classList.toggle("on", v); $("status").textContent = t }
+  sock.on("connect", () => { on(true, "online"); if (cur) sock.emit("joinRoom", { roomId: cur.id }) })
+  sock.on("disconnect", () => on(false, "offline"))
+  sock.on("connect_error", async (err) => {
+    on(false, "reconnecting")
+    if (/token/i.test(err.message)) { if (await refresh()) sock.connect(); else showAuth() }
   })
-  socket.on("disconnect", () => setStatus("offline"))
-  socket.on("connect_error", async (err) => {
-    setStatus("connection error")
-    if (!/token/i.test(err.message) || reconnecting) return
-    reconnecting = true
-    if (await refresh()) socket.connect(); else showAuth()
-    setTimeout(() => (reconnecting = false), 3000)
-  })
-  socket.on("newMessage", onNewMessage)
+  sock.on("newMessage", onNew)
 }
 
-function joinSocketRoom(roomId) {
-  socket.emit("joinRoom", { roomId }, (res) => { if (res && !res.success) setStatus(res.message) })
-}
-
-/* ---------- rooms ---------- */
+/* ---------- room lists ---------- */
 async function loadRooms() {
-  let mine = [], past = [], all = []
-  try { mine = (await api("/roomMember/room")).JoinedRooms || [] } catch {}
-  try { past = ((await api("/roomMember/past/rooms")).pastJoinedRooms || []).map((m) => m.room) } catch {}
-  try { all = (await api("/room/fetch/rooms")).allRooms || [] } catch {}
-  const mineIds = new Set(mine.map((r) => r.id))
-  const pastIds = new Set(past.map((r) => r.id))
-
-  const myBox = $("myRooms"), pastBox = $("pastRooms"), otherBox = $("otherRooms")
-  myBox.replaceChildren(); pastBox.replaceChildren(); otherBox.replaceChildren()
-
-  // Past rooms are not openable: the only action is Rejoin.
-  if (!past.length) pastBox.append(note("None."))
-  past.forEach((r) => {
-    const b = document.createElement("button")
-    b.className = "room"
-    const name = document.createElement("span"); name.textContent = r.name
-    const j = document.createElement("span"); j.className = "join"; j.textContent = "Rejoin"
-    b.append(name, j)
-    b.onclick = async () => {
-      try { await api(`/roomMember/rejoin/${r.id}`, { method: "PATCH" }); await loadRooms() }
-      catch (err) { setStatus(err.message) }
-    }
-    pastBox.append(b)
-  })
-
-  if (!mine.length) myBox.append(note("No rooms yet. Create one below."))
-  mine.forEach((r) => {
-    const b = document.createElement("button")
-    b.className = "room" + (currentRoom?.id === r.id ? " active" : "")
-    b.textContent = r.name
-    b.onclick = () => openRoom(r)
-    myBox.append(b)
-  })
-
-  const others = all.filter((r) => !mineIds.has(r.id) && !pastIds.has(r.id))
-  if (!others.length) otherBox.append(note("Nothing else to join."))
-  others.forEach((r) => {
-    const b = document.createElement("button")
-    b.className = "room"
-    const name = document.createElement("span"); name.textContent = r.name
-    const j = document.createElement("span"); j.className = "join"; j.textContent = "Join"
-    b.append(name, j)
-    b.onclick = async () => {
-      try { await api(`/roomMember/join/${r.id}`, { method: "POST" }); await loadRooms() }
-      catch (err) { setStatus(err.message) }
-    }
-    otherBox.append(b)
-  })
+  const [a, b, c] = await Promise.allSettled([api("/roomMember/room"), api("/roomMember/past/rooms"), api("/room/fetch/rooms")])
+  D.mine = a.value?.JoinedRooms || []
+  D.past = (b.value?.pastJoinedRooms || []).map((m) => m.room)
+  D.all = c.value?.allRooms || []
+  renderList()
 }
-
-function note(t) { const p = document.createElement("p"); p.className = "empty"; p.style.margin = "6px"; p.textContent = t; return p }
-
+function renderList() {
+  const mineIds = new Set(D.mine.map((r) => r.id)), pastIds = new Set(D.past.map((r) => r.id))
+  let items = [], empty = ""
+  if (tab === "mine") { items = D.mine.map((r) => ({ r, act: "open" })); empty = "You haven't joined a room yet. Create one below or look in Discover." }
+  if (tab === "all") { items = D.all.filter((r) => !mineIds.has(r.id)).map((r) => ({ r, act: pastIds.has(r.id) ? "rejoin" : "join" })); empty = "No other rooms to join right now." }
+  if (tab === "past") { items = D.past.map((r) => ({ r, act: "rejoin" })); empty = "You haven't left any rooms." }
+  $("pill").style.transform = `translateX(${["mine", "all", "past"].indexOf(tab) * 100}%)`
+  $("list").innerHTML = items.length ? items.map(({ r, act }, i) => `
+    <div class="room ${cur?.id === r.id && act === "open" ? "on" : ""}" style="--i:${i}" data-act="${act}" data-id="${r.id}">
+      ${av(r.name, r.profilePic)}
+      <div class="grow"><b>${esc(r.name)}</b><small>${act === "open" ? (r.adminId === me.id ? "You are admin" : "Room #" + r.id) : "Room #" + r.id}</small></div>
+      ${act === "join" ? `<button class="btn sm">Join</button>` : act === "rejoin" ? `<button class="btn sm ghost" style="color:#fff">Rejoin</button>` : ""}
+    </div>`).join("") : `<div class="empty">${empty}</div>`
+}
+$("tabs").onclick = (e) => { const t = e.target.dataset.tab; if (!t) return; tab = t; document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t)); renderList() }
+$("list").onclick = async (e) => {
+  const row = e.target.closest(".room"); if (!row) return
+  const id = +row.dataset.id, act = row.dataset.act
+  try {
+    if (act === "open") return openRoom(id)
+    if (act === "join") await api(`/roomMember/join/${id}`, { method: "POST" })
+    if (act === "rejoin") await api(`/roomMember/rejoin/${id}`, { method: "PATCH" })
+    toast("You joined the room"); await loadRooms(); tab = "mine"
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "mine"))
+    renderList(); openRoom(id)
+  } catch (x) { toast(x.message, 1) }
+}
 $("newRoom").onsubmit = async (e) => {
   e.preventDefault()
+  const name = $("newRoomName").value.trim(); if (!name) return
   try {
-    await api("/room/create", { method: "POST", body: { name: $("newRoomName").value.trim() } })
-    $("newRoomName").value = ""
-    await loadRooms()
-  } catch (err) { setStatus(err.message) }
+    const d = await api("/room/create", { method: "POST", body: { name } })
+    $("newRoomName").value = ""; toast("Room created")
+    await loadRooms(); tab = "mine"
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "mine"))
+    renderList(); openRoom(d.NewRoom.newRoom.id)
+  } catch (x) { toast(x.message, 1) }
 }
 
-/* ---------- messages ---------- */
-async function openRoom(room) {
-  currentRoom = room
-  cursor = null; hasMore = false; seen = new Set()
-  $("roomTitle").textContent = room.name
-  $("composer").classList.remove("hidden")
-  $("leaveBtn").classList.remove("hidden")
-  $("messages").replaceChildren()
-  joinSocketRoom(room.id)
-  await loadMessages(false)
-  loadRooms()   // refresh active highlight
-  $("msgInput").focus()
+/* ---------- chat ---------- */
+function openRoom(id) {
+  const r = D.mine.find((x) => x.id === id); if (!r) return
+  cur = { id: r.id, name: r.name, adminId: r.adminId }
+  cursor = null; more = false; seen.clear()
+  $("drawer").classList.remove("open")
+  $("roomTitle").textContent = r.name
+  $("head").classList.remove("hidden"); $("composer").classList.remove("hidden")
+  $("msgs").innerHTML = `<button class="btn ghost sm hidden" id="older">Load older messages</button>`
+  $("app").classList.add("inroom")
+  sock?.emit("joinRoom", { roomId: id }, (res) => { if (res && !res.success) toast(res.message, 1) })
+  renderList(); loadMsgs(false); $("msgInput").focus()
 }
-
-async function loadMessages(older) {
-  const box = $("messages")
-  const q = new URLSearchParams({ limit: 30 })
-  if (older && cursor) q.set("before", cursor)
-  let d
-  try { d = await api(`/message/${currentRoom.id}/message?${q}`) }
-  catch (err) { setStatus(err.message); return }
-
-  cursor = d.nextbefore ?? null
-  hasMore = !!d.hasMore
-  const batch = (d.data || []).slice().reverse().filter((m) => !seen.has(m.id))   // API is newest-first
-
-  const prevHeight = box.scrollHeight
-  const frag = document.createDocumentFragment()
-  batch.forEach((m) => { seen.add(m.id); frag.append(msgEl(norm(m))) })
-  box.querySelector("#older")?.remove()
-
-  if (older) box.prepend(frag); else box.append(frag)
-  if (hasMore) {
-    const b = document.createElement("button")
-    b.id = "older"; b.className = "ghost"; b.textContent = "Load older messages"
-    b.onclick = () => loadMessages(true)
-    box.prepend(b)
-  } else if (!box.querySelector(".msg")) {
-    box.append(note("No messages yet. Say hi."))
-  }
-  if (older) box.scrollTop = box.scrollHeight - prevHeight; else box.scrollTop = box.scrollHeight
+function closeRoom() {
+  cur = null
+  $("head").classList.add("hidden"); $("composer").classList.add("hidden"); $("drawer").classList.remove("open")
+  $("msgs").innerHTML = `<div class="ph"><div>💬</div><p>Pick a room, or create one to start talking.</p></div>`
+  $("app").classList.remove("inroom")
 }
+$("back").onclick = closeRoom
 
-// Accepts the REST shape and (defensively) a nested shape for socket payloads.
 function norm(m) {
-  const u = m.roomMember?.user || m.user || {}
-  return {
-    id: m.id,
-    roomId: m.roomId ?? m.roomMember?.roomId,
-    content: m.content ?? m.message ?? "",
-    userId: m.userId ?? u.id,
-    userName: m.userName ?? u.userName ?? "unknown",
-    createdAt: m.createdAt
-  }
+  if (m.roomMember) return { id: m.id, content: m.content, createdAt: m.createdAt, userId: m.roomMember.user.id, userName: m.roomMember.user.userName, profilePic: m.roomMember.user.profilePic }
+  return m
 }
-
-function msgEl(m) {
-  const d = document.createElement("div")
-  d.className = "msg" + (m.userId === myId ? " mine" : "")
-  const meta = document.createElement("div")
-  meta.className = "meta"
-  const t = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
-  meta.textContent = `${m.userId === myId ? "You" : m.userName}  ${t}`
-  const body = document.createElement("div")
-  body.textContent = m.content
-  d.append(meta, body)
-  return d
+function bubble(raw, live) {
+  const m = norm(raw); seen.add(m.id); names.set(m.userId, m.userName)
+  const mine = m.userId === me.id, el = document.createElement("div")
+  el.className = "msg" + (mine ? " mine" : "") + (live ? " live" : "")
+  el.innerHTML = `${mine ? "" : av(m.userName, m.profilePic, "s")}<div class="bub">${mine ? "" : `<div class="who">${esc(m.userName)}</div>`}${esc(m.content)}<small>${time(m.createdAt)}</small></div>`
+  return el
 }
-
-function onNewMessage(raw) {
-  if (!currentRoom) return
-  const m = norm(raw)
-  if (m.roomId && m.roomId !== currentRoom.id) return
-  if (m.id != null && seen.has(m.id)) return
-  if (m.id != null) seen.add(m.id)
-  const box = $("messages")
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120
-  box.querySelector(".empty")?.remove()
-  box.append(msgEl(m))
-  if (nearBottom || m.userId === myId) box.scrollTop = box.scrollHeight
+async function loadMsgs(older) {
+  if (loading || !cur) return
+  loading = true; const id = cur.id, box = $("msgs")
+  try {
+    const q = new URLSearchParams({ limit: 30 }); if (older && cursor) q.set("before", cursor)
+    const d = await api(`/message/${id}/message?${q}`)
+    if (!cur || cur.id !== id) return
+    cursor = d.nextbefore ?? null; more = !!d.hasMore
+    const list = (d.data || []).slice().reverse().filter((m) => !seen.has(m.id))
+    const h0 = box.scrollHeight, frag = document.createDocumentFragment()
+    list.forEach((m) => frag.append(bubble(m, false)))
+    const btn = $("older")
+    btn.after(frag)
+    btn.classList.toggle("hidden", !more)
+    if (!older && !list.length) box.insertAdjacentHTML("beforeend", `<div class="ph"><p>No messages yet. Say hello.</p></div>`)
+    box.scrollTop = older ? box.scrollHeight - h0 : box.scrollHeight
+  } catch (x) { toast(x.message, 1) }
+  loading = false
 }
-
+document.addEventListener("click", (e) => { if (e.target.id === "older") loadMsgs(true) })
+function onNew(m) {
+  if (!cur || m.roomMember?.roomId !== cur.id || seen.has(m.id)) return
+  const box = $("msgs"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 140
+  box.querySelector(".ph")?.remove()
+  box.append(bubble(m, true))
+  if (near || m.roomMember.user.id === me.id) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" })
+}
 $("composer").onsubmit = (e) => {
   e.preventDefault()
-  const content = $("msgInput").value.trim()
-  if (!content || !currentRoom) return
-  socket.emit("sendMessage", { roomId: currentRoom.id, content }, (res) => {
-    if (res && res.success === false) setStatus(res.message)
-  })
+  const content = $("msgInput").value.trim(); if (!content || !cur) return
+  sock.emit("sendMessage", { roomId: cur.id, content }, (res) => { if (!res?.success) toast(res?.message || "Message not sent", 1) })
   $("msgInput").value = ""
 }
-
-/* ---------- leave room ---------- */
-function closeRoomView() {
-  currentRoom = null
-  $("roomTitle").textContent = "Pick a room"
-  $("composer").classList.add("hidden")
-  $("leaveBtn").classList.add("hidden")
-  const p = document.createElement("p")
-  p.className = "empty"; p.textContent = "Select a room to start chatting."
-  $("messages").replaceChildren(p)
-}
-
 $("leaveBtn").onclick = () => {
-  if (!currentRoom) return
-  if (!confirm(`Leave "${currentRoom.name}"? You can't read or send messages there until you rejoin.`)) return
-  socket.emit("leaveRoom", { roomId: currentRoom.id }, (res) => {
-    if (res && res.success) { closeRoomView(); loadRooms() }
-    else setStatus(res?.message || "Could not leave the room")
+  if (!cur || !confirm(`Leave "${cur.name}"?`)) return
+  sock.emit("leaveRoom", { roomId: cur.id }, async (res) => {
+    if (!res?.success) return toast(res?.message || "Could not leave", 1)
+    toast("You left the room"); closeRoom(); await loadRooms()
   })
 }
 
-/* ---------- logout + boot ---------- */
-$("logout").onclick = async () => {
-  try { await api("/session/logout", { method: "POST" }) } catch {}
-  showAuth()
+/* ---------- members drawer ---------- */
+$("infoBtn").onclick = () => $("drawer").classList.contains("open") ? $("drawer").classList.remove("open") : openInfo()
+async function openInfo() {
+  if (!cur) return
+  const dr = $("drawer"); dr.classList.add("open"); dr.innerHTML = `<p class="empty">Loading members…</p>`
+  try {
+    const [room, mem] = await Promise.all([api(`/room/fetch/${cur.id}`), api(`/roomMember/list/${cur.id}`)])
+    cur.adminId = room.RoomData.adminId
+    const admin = cur.adminId === me.id
+    const members = (mem.allMemberList || []).filter((m) => m.leftAt === null)
+    dr.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px"><h3 class="grow" style="margin:0">${esc(cur.name)}</h3><button class="iconbtn" style="color:var(--tx)" id="closeDrawer" aria-label="Close">✕</button></div>
+      <small>${members.length} member${members.length === 1 ? "" : "s"}</small>
+      <div style="margin-top:8px">${members.map((m, i) => `
+        <div class="mem" style="--i:${i}">
+          ${av(names.get(m.userId) || "#" + m.userId, null, "s")}
+          <div class="grow"><b>${m.userId === me.id ? "You" : esc(names.get(m.userId) || "User #" + m.userId)}</b><br><small>ID ${m.userId}</small></div>
+          <span class="tag ${m.userId === cur.adminId ? "adm" : ""}">${m.userId === cur.adminId ? "Admin" : "Member"}</span>
+          ${admin && m.userId !== me.id ? `<button class="btn sm ghost" data-act="promote" data-uid="${m.userId}" title="Make admin">★</button><button class="btn sm bad" data-act="remove" data-uid="${m.userId}" title="Remove">✕</button>` : ""}
+        </div>`).join("")}</div>
+      ${admin ? `<div class="sec"><h3>Add a member</h3><small>Enter the user's ID number.</small>
+        <div class="row"><input type="number" id="addId" placeholder="User ID" min="1"><button class="btn" data-act="add">Add</button></div></div>
+        <div class="sec"><h3>Delete room</h3><small>Only works once you are the last member.</small>
+        <div class="row"><button class="btn bad" data-act="delroom">Delete this room</button></div></div>` : ""}`
+  } catch (x) { dr.innerHTML = `<p class="empty">${esc(x.message)}</p>` }
+}
+$("drawer").onclick = async (e) => {
+  if (e.target.id === "closeDrawer") return $("drawer").classList.remove("open")
+  const b = e.target.closest("[data-act]"); if (!b || !cur) return
+  const act = b.dataset.act, uid = +b.dataset.uid
+  try {
+    if (act === "promote") {
+      if (!confirm("Make this member the room admin? You will become a regular member.")) return
+      await api(`/room/update/${cur.id}/admin`, { method: "PATCH", body: { newAdminId: uid } }); toast("Admin changed")
+    }
+    if (act === "remove") {
+      if (!confirm("Remove this member from the room?")) return
+      await api(`/roomMember/delete/${cur.id}/member/${uid}`, { method: "DELETE" }); toast("Member removed")
+    }
+    if (act === "add") {
+      const id = parseInt($("addId").value); if (!id) return toast("Enter a user ID", 1)
+      await api(`/roomMember/add/${cur.id}/member`, { method: "POST", body: { newUserId: id } }); toast("Member added")
+    }
+    if (act === "delroom") {
+      if (!confirm("Delete this room and all its messages?")) return
+      await api(`/room/delete/${cur.id}`, { method: "DELETE" }); toast("Room deleted")
+      closeRoom(); return loadRooms()
+    }
+    openInfo(); loadRooms()
+  } catch (x) { toast(x.message, 1) }
 }
 
-function startApp() {
-  $("auth").classList.add("hidden")
-  $("app").classList.remove("hidden")
-  connectSocket()
-  loadRooms()
+/* ---------- settings ---------- */
+$("settingsBtn").onclick = () => {
+  $("modalBox").innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${av(me.userName, me.pic, "l")}
+      <div class="grow"><h3 style="margin:0">${esc(me.userName)}</h3><small>User ID ${me.id}</small></div></div>
+    <div class="sec"><h3>Profile picture</h3>
+      <form id="picForm"><input type="file" id="picFile" accept="image/*" required><button class="btn">Upload picture</button></form></div>
+    <div class="sec"><h3>Change password</h3>
+      <form id="pwForm"><input type="password" id="pw0" placeholder="Current password" required>
+        <input type="password" id="pw1" placeholder="New password (12+ characters)" minlength="12" required>
+        <input type="password" id="pw2" placeholder="Repeat new password" minlength="12" required><button class="btn">Update password</button></form></div>
+    <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="logoutBtn">Log out</button>
+      <button class="btn bad" id="delAcc">Delete account</button>
+      <button class="btn ghost" id="closeModal" style="margin-left:auto">Close</button></div>`
+  $("modal").classList.add("show")
+  $("closeModal").onclick = () => $("modal").classList.remove("show")
+  $("picForm").onsubmit = async (e) => {
+    e.preventDefault(); const f = new FormData(); f.append("profilePic", $("picFile").files[0])
+    try { const d = await api(`/user/update/${me.id}/profile`, { method: "PATCH", form: f }); me.pic = d.NewProfilePicture; drawMe(); toast("Profile picture updated"); $("settingsBtn").click() }
+    catch (x) { toast(x.message, 1) }
+  }
+  $("pwForm").onsubmit = async (e) => {
+    e.preventDefault()
+    try { await api(`/user/update/${me.id}/password`, { method: "POST", body: { oldPassword: $("pw0").value, newPassword1: $("pw1").value, newPassword2: $("pw2").value } }); toast("Password updated"); e.target.reset() }
+    catch (x) { toast(x.message, 1) }
+  }
+  $("logoutBtn").onclick = async () => { try { await api("/session/logout", { method: "POST" }) } catch {} $("modal").classList.remove("show"); showAuth() }
+  $("delAcc").onclick = async () => {
+    if (!confirm("Delete your account? You will leave every room and cannot log in again.")) return
+    try { await api(`/user/delete/${me.id}`, { method: "DELETE" }); $("modal").classList.remove("show"); showAuth(); toast("Account deleted") }
+    catch (x) { toast(x.message, 1) }
+  }
 }
+$("modal").onclick = (e) => { if (e.target.id === "modal") $("modal").classList.remove("show") }
 
-;(async () => {
-  if (await refresh()) startApp(); else showAuth()
-})()
+/* ---------- boot: stay logged in after reload ---------- */
+setMode(false)
+refresh().then((ok) => { if (ok) startApp() })
 </script>
 </body>
 </html>
