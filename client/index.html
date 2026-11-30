@@ -37,7 +37,7 @@
   #newRoom { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
 
   main { display: flex; flex-direction: column; min-height: 0; }
-  #roomTitle { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+  #roomHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); font-weight: 600; }
   #messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
   #older { align-self: center; }
   .empty { margin: auto; color: var(--muted); }
@@ -75,6 +75,8 @@
     <div class="side-scroll">
       <h2>Your rooms</h2>
       <div id="myRooms"></div>
+      <h2>Past rooms</h2>
+      <div id="pastRooms"></div>
       <h2>Other rooms</h2>
       <div id="otherRooms"></div>
     </div>
@@ -84,7 +86,7 @@
     </form>
   </aside>
   <main>
-    <div id="roomTitle">Pick a room</div>
+    <div id="roomHead"><span id="roomTitle">Pick a room</span><button class="ghost hidden" id="leaveBtn">Leave room</button></div>
     <div id="messages"><p class="empty">Select a room to start chatting.</p></div>
     <form id="composer" class="hidden">
       <input id="msgInput" placeholder="Type a message" autocomplete="off" required>
@@ -162,7 +164,8 @@ $("authForm").onsubmit = async (e) => {
 
 function showAuth() {
   if (socket) socket.disconnect()
-  accessToken = null; currentRoom = null
+  accessToken = null
+  closeRoomView()
   $("app").classList.add("hidden")
   $("auth").classList.remove("hidden")
   setMode(false)
@@ -195,13 +198,30 @@ function joinSocketRoom(roomId) {
 
 /* ---------- rooms ---------- */
 async function loadRooms() {
-  let mine = [], all = []
+  let mine = [], past = [], all = []
   try { mine = (await api("/roomMember/room")).JoinedRooms || [] } catch {}
+  try { past = ((await api("/roomMember/past/rooms")).pastJoinedRooms || []).map((m) => m.room) } catch {}
   try { all = (await api("/room/fetch/rooms")).allRooms || [] } catch {}
   const mineIds = new Set(mine.map((r) => r.id))
+  const pastIds = new Set(past.map((r) => r.id))
 
-  const myBox = $("myRooms"), otherBox = $("otherRooms")
-  myBox.replaceChildren(); otherBox.replaceChildren()
+  const myBox = $("myRooms"), pastBox = $("pastRooms"), otherBox = $("otherRooms")
+  myBox.replaceChildren(); pastBox.replaceChildren(); otherBox.replaceChildren()
+
+  // Past rooms are not openable: the only action is Rejoin.
+  if (!past.length) pastBox.append(note("None."))
+  past.forEach((r) => {
+    const b = document.createElement("button")
+    b.className = "room"
+    const name = document.createElement("span"); name.textContent = r.name
+    const j = document.createElement("span"); j.className = "join"; j.textContent = "Rejoin"
+    b.append(name, j)
+    b.onclick = async () => {
+      try { await api(`/roomMember/rejoin/${r.id}`, { method: "PATCH" }); await loadRooms() }
+      catch (err) { setStatus(err.message) }
+    }
+    pastBox.append(b)
+  })
 
   if (!mine.length) myBox.append(note("No rooms yet. Create one below."))
   mine.forEach((r) => {
@@ -212,7 +232,7 @@ async function loadRooms() {
     myBox.append(b)
   })
 
-  const others = all.filter((r) => !mineIds.has(r.id))
+  const others = all.filter((r) => !mineIds.has(r.id) && !pastIds.has(r.id))
   if (!others.length) otherBox.append(note("Nothing else to join."))
   others.forEach((r) => {
     const b = document.createElement("button")
@@ -245,6 +265,7 @@ async function openRoom(room) {
   cursor = null; hasMore = false; seen = new Set()
   $("roomTitle").textContent = room.name
   $("composer").classList.remove("hidden")
+  $("leaveBtn").classList.remove("hidden")
   $("messages").replaceChildren()
   joinSocketRoom(room.id)
   await loadMessages(false)
@@ -328,6 +349,26 @@ $("composer").onsubmit = (e) => {
     if (res && res.success === false) setStatus(res.message)
   })
   $("msgInput").value = ""
+}
+
+/* ---------- leave room ---------- */
+function closeRoomView() {
+  currentRoom = null
+  $("roomTitle").textContent = "Pick a room"
+  $("composer").classList.add("hidden")
+  $("leaveBtn").classList.add("hidden")
+  const p = document.createElement("p")
+  p.className = "empty"; p.textContent = "Select a room to start chatting."
+  $("messages").replaceChildren(p)
+}
+
+$("leaveBtn").onclick = () => {
+  if (!currentRoom) return
+  if (!confirm(`Leave "${currentRoom.name}"? You can't read or send messages there until you rejoin.`)) return
+  socket.emit("leaveRoom", { roomId: currentRoom.id }, (res) => {
+    if (res && res.success) { closeRoomView(); loadRooms() }
+    else setStatus(res?.message || "Could not leave the room")
+  })
 }
 
 /* ---------- logout + boot ---------- */
