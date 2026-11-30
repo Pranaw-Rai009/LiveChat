@@ -18,10 +18,11 @@ export const createRoomController = asyncHandler(async(req, res) => {
 
 const roomDelete = new DeleteRoom(prisma)
 export const deleteRoomController = asyncHandler(async(req, res) => {
-    const roomId = req.params.roomId
+    const roomId = parseInt(req.params.roomId)
+    // const deletedRoom = await roomDelete.execute(roomId, req.user.id)
     if(!roomId) throw new ApiError(400, "Room id is required!")
 
-    const deleteRoom = await roomDelete.execute(roomId)
+    const deleteRoom = await roomDelete.execute(roomId, req.user.id)
     if(deleteRoom === true) res.status(200).json({message: `Room ${roomId} deleted`})
 })
 

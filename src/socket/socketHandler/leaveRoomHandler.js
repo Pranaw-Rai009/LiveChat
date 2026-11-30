@@ -13,7 +13,7 @@ export const registerLeaveHandlers =  (io, socket) =>  {
             const roomId = payload.roomId
             const roomCheck = await roomExistCheck.execute(roomId)
             await leaveRoom.execute(socket.user.id, roomId)
-           io.in(`user:${socket.user.id}`).sockets.leave(`room:${roomId}`)
+           io.in(`user:${socket.user.id}`).socketsLeave(`room:${roomId}`)
            ack?.({
             success: true
            })
