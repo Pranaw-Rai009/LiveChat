@@ -1,6 +1,6 @@
 // import {uploadOnCloudinary} from '../../utils/cloudinary.util.js'/
-import {uploadOnCloudinary} from "../../utils/cloudinary.util.js"
-import  ApiError  from '../../utils/apiError.util.js'
+import { uploadOnCloudinary } from "../../utils/cloudinary.util.js"
+import ApiError from '../../utils/apiError.util.js'
 
 export class UpdateProfilePicture {
     constructor(prisma) {
@@ -11,16 +11,17 @@ export class UpdateProfilePicture {
         console.log(localFilePath)
         const uploadResult = await uploadOnCloudinary(localFilePath)
         console.log(uploadResult)
-        try {  
-                const newProfilePicture = await this.prisma.user.update({
-            where: {
-                id: userId
-            },
-            data: {
-                profilePic: uploadResult.secure_url
-            }
-        })
-        } catch(err) {
+        let newProfilePicture
+        try {
+            newProfilePicture = await this.prisma.user.update({
+                where: {
+                    id: userId
+                },
+                data: {
+                    profilePic: uploadResult.secure_url
+                }
+            })
+        } catch (err) {
             throw err
         }
         return newProfilePicture.profilePic
